@@ -1,0 +1,78 @@
+CATATAN PERUBAHAN KEAMANAN  -  versi "diperketat"
+=====================================================
+Versi ini = versi simple (kebun2.zip pertama) + perbaikan keamanan di bawah.
+Setiap perubahan di dalam kode diberi tanda:   [KEAMANAN #nomor]
+Cari tanda itu (Ctrl+F "KEAMANAN #") untuk melihat bagian yang ditambah.
+
+TAMPILAN: sama seperti sebelumnya, kecuali 2 hal kecil yang memang perlu terlihat:
+  - Muncul kotak peringatan merah di halaman admin selama password masih "admin123" (#1)
+  - Pesan baru pada kondisi tertentu: login terkunci (#2), QR situs lain ditolak (#11)
+
+-----------------------------------------------------
+NO  PERUBAHAN                                   FILE
+-----------------------------------------------------
+#1  Peringatan merah di halaman admin kalau     admin/index.php
+    password masih bawaan (admin123). Password  admin/password.php
+    baru juga tidak boleh "admin123".
+
+#2  Pembatasan login: salah 5 kali dalam 15     config.php
+    menit -> login dikunci 15 menit (per IP).   admin/login.php
+    Berhasil login -> hitungan dihapus.
+    (Mengubah batas: LOGIN_MAKS_GAGAL dan LOGIN_KUNCI_MENIT di config.php)
+
+#3  Cookie session: HttpOnly, SameSite=Lax,     config.php
+    Secure (otomatis aktif bila memakai HTTPS),
+    dan strict mode (ID session buatan orang
+    lain ditolak).
+
+#4  Lokasi database dijadikan pengaturan        config.php
+    (DB_FILE). Bawaannya tetap data/kebun.db.
+    Lebih aman bila dipindah ke luar folder
+    website; caranya ada di komentar config.php.
+
+#5  SRI (integrity) untuk Bootstrap CSS, Bootstrap includes/header.php
+    Icons, dan Bootstrap JS dari CDN: browser    includes/footer.php
+    menolak file kalau isinya diubah orang.
+    (html5-qrcode & qrcodejs belum diberi SRI, lihat catatan di bawah)
+
+#6  Header pengaman: nosniff, X-Frame-Options,   config.php
+    Referrer-Policy.
+
+#7  Pesan error PHP disembunyikan dari           config.php
+    pengunjung. Saat belajar/mencari kesalahan,
+    ubah TAMPILKAN_ERROR menjadi true.
+
+#8  Input aneh (mis. ?q[]=x) tidak lagi          index.php, plant.php
+    membuat halaman error 500.                   admin/login.php, form.php,
+                                                 password.php, qr.php
+
+#9  Logout wajib membawa token (tidak bisa       admin/logout.php
+    dipicu dari link/gambar situs lain).         includes/header.php
+
+#10 Password minimal 8 karakter (dulu 6) dan     admin/password.php
+    ID session diganti setelah password berubah.
+
+#11 Scanner QR hanya membuka alamat dari website scan.php
+    ini. QR yang mengarah ke situs lain ditolak
+    (mencegah QR palsu menipu pengunjung).
+
+-----------------------------------------------------
+YANG PERLU ANDA LAKUKAN
+-----------------------------------------------------
+1. Login, lalu SEGERA ganti password admin (menu "Ganti Password").
+   Kotak peringatan merah akan hilang sendiri.
+2. Kalau nanti website dipasang di hosting: aktifkan HTTPS. Cookie
+   otomatis menjadi "Secure", dan kamera scanner juga butuh HTTPS.
+3. (Opsional) Pindahkan database ke luar folder website, lihat #4.
+4. Tabel baru "login_attempts" dibuat otomatis di database saat
+   halaman pertama kali dibuka. Tidak perlu diapa-apakan.
+
+-----------------------------------------------------
+YANG BELUM DILAKUKAN
+-----------------------------------------------------
+- SRI untuk html5-qrcode dan qrcodejs (CDN cdnjs): hash resmi tidak bisa
+  dipastikan tanpa mengunduh langsung dari CDN-nya, jadi tidak dipasang
+  daripada salah dan membuat scanner/QR berhenti bekerja.
+- HTTPS: harus diaktifkan di server/hosting, bukan lewat kode.
+- Content-Security-Policy: tidak dipasang karena akan memblokir script
+  bawaan di halaman scan dan QR serta library dari CDN.
